@@ -1,45 +1,53 @@
 'use client'
 
-import { useEffect } from "react";
+import { useState, useEffect } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import Cookies from 'js-cookie'
+import LoginPage from '../components/LoginPage'
+import MainDashboard from '../components/MainDashboard'
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await fetch('/api/');
-      const data = await response.json();
-      console.log(data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+const queryClient = new QueryClient()
+
+export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    helloWorldApi();
-  }, []);
+    // Check if user is logged in by checking for access token
+    const token = Cookies.get('access_token')
+    setIsAuthenticated(!!token)
+    setIsLoading(false)
+  }, [])
+
+  const handleLogin = (token, refreshToken) => {
+    Cookies.set('access_token', token, { expires: 1 }) // 1 day
+    Cookies.set('refresh_token', refreshToken, { expires: 7 }) // 7 days
+    setIsAuthenticated(true)
+  }
+
+  const handleLogout = () => {
+    Cookies.remove('access_token')
+    Cookies.remove('refresh_token')
+    setIsAuthenticated(false)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-pejvak-bg">
+        <div className="text-white text-xl">در حال بارگیری...</div>
+      </div>
+    )
+  }
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" alt="Emergent" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <div className="App">
-      <Home />
-    </div>
-  );
+    <QueryClientProvider client={queryClient}>
+      <div className="min-h-screen bg-pejvak-bg">
+        {isAuthenticated ? (
+          <MainDashboard onLogout={handleLogout} />
+        ) : (
+          <LoginPage onLogin={handleLogin} />
+        )}
+      </div>
+    </QueryClientProvider>
+  )
 }
-
-export default App;
