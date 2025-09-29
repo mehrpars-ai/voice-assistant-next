@@ -168,35 +168,84 @@ export default function MicrophoneControls({
         </div>
       </div>
 
+      {/* Connection Status */}
+      {wsConnecting && (
+        <div className="mb-4 p-3 bg-yellow-900/20 border border-yellow-500/50 rounded-lg">
+          <div className="flex items-center gap-2 text-yellow-400 text-sm">
+            <div className="animate-spin w-4 h-4 border-2 border-yellow-400 border-t-transparent rounded-full"></div>
+            در حال اتصال به سرور...
+          </div>
+        </div>
+      )}
+
+      {/* WebSocket Error */}
+      {wsError && (
+        <div className="mb-4 p-3 bg-red-900/20 border border-red-500/50 rounded-lg">
+          <div className="flex items-center gap-2 text-red-400 text-sm">
+            <AlertCircle className="h-4 w-4" />
+            {wsError}
+          </div>
+        </div>
+      )}
+
+      {/* Audio Error */}
+      {audioError && (
+        <div className="mb-4 p-3 bg-red-900/20 border border-red-500/50 rounded-lg">
+          <div className="flex items-center gap-2 text-red-400 text-sm">
+            <AlertCircle className="h-4 w-4" />
+            {audioError}
+          </div>
+        </div>
+      )}
+
       {/* Microphone Button */}
       <div className="flex-1 flex flex-col items-center justify-center">
         <button
           onClick={handleMicrophoneClick}
-          disabled={!selectedSpeaker}
-          className={`
-            relative w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 mb-4
-            ${!selectedSpeaker 
-              ? 'bg-pejvak-card border border-pejvak-muted opacity-50 cursor-not-allowed' 
-              : isRecording
-                ? 'bg-pejvak-blue border border-pejvak-blue microphone-recording'
-                : 'bg-pejvak-card border border-pejvak-muted hover:border-white microphone-pulse'
-            }
-          `}
+          disabled={!selectedSpeaker || wsConnecting}
+          className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 mb-4 ${getMicrophoneStyle()}`}
         >
           {isRecording ? (
             <MicOff className="h-8 w-8 text-white" />
           ) : (
             <Mic className="h-8 w-8 text-white" />
           )}
+          
+          {/* Audio level indicator ring */}
+          {isRecording && audioLevel > 0.1 && (
+            <div 
+              className="absolute inset-0 rounded-full border-2 border-pejvak-blue animate-ping"
+              style={{
+                transform: `scale(${1 + audioLevel * 0.5})`,
+                opacity: audioLevel
+              }}
+            />
+          )}
         </button>
+
+        {/* Connection Status Indicator */}
+        {wsConnected && (
+          <div className="flex items-center gap-2 mb-2">
+            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+            <span className="text-green-400 text-xs">متصل به سرور</span>
+          </div>
+        )}
 
         {/* Recording Status */}
         {isRecording && (
           <div className="text-center">
             <p className="text-white text-sm mb-2">در حال ضبط</p>
             <p className="text-white text-2xl font-bold">
-              {formatTime(recordingTime)}
+              {formatTime(duration)}
             </p>
+            {audioLevel > 0.1 && (
+              <div className="mt-2 w-16 h-1 bg-pejvak-bg rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-pejvak-blue transition-all duration-150"
+                  style={{ width: `${audioLevel * 100}%` }}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
