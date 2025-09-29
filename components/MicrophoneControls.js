@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { Mic, MicOff, UserPlus, Upload, ChevronDown } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Mic, MicOff, UserPlus, Upload, ChevronDown, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -12,6 +12,8 @@ import {
 } from '@/components/ui/select'
 import AddSpeakerModal from './AddSpeakerModal'
 import UploadAudioModal from './UploadAudioModal'
+import { useWebSocket } from '../hooks/useWebSocket'
+import { useAudioRecording } from '../hooks/useAudioRecording'
 
 export default function MicrophoneControls({
   speakers,
