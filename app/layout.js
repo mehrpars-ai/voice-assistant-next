@@ -7,8 +7,14 @@ export const metadata = {
   title: 'پژواک - دستیار هوش مصنوعی سخنرانی',
   description: 'دستیار هوش مصنوعی برای ضبط و تحلیل سخنرانی‌ها',
   manifest: '/manifest.json',
+}
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   themeColor: '#1A1E26',
-  viewport: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no',
 }
 
 export default function RootLayout({ children }) {
