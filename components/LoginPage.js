@@ -42,8 +42,15 @@ export default function LoginPage({ onLogin }) {
     setErrorMessage('')
     
     try {
+      // For demo purposes, allow demo credentials to work
+      if (data.username.trim() === 'demo' && data.password === 'demo123') {
+        // Mock successful login
+        onLogin('demo_access_token', 'demo_refresh_token')
+        return
+      }
+
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_BASE_URL || 'https://pejvak.mehrparsict.com'}/api/v1/auth/login`,
+        '/api/auth/login',
         {
           username: data.username.trim(),
           password: data.password
