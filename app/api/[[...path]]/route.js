@@ -1,23 +1,8 @@
-import { MongoClient } from 'mongodb'
-import { v4 as uuidv4 } from 'uuid'
-import { NextResponse } from 'next/server'
-
-// MongoDB connection
-let client
-let db
-
-async function connectToMongo() {
-  if (!client) {
-    client = new MongoClient(process.env.MONGO_URL)
-    await client.connect()
-    db = client.db(process.env.DB_NAME)
-  }
-  return db
-}
+import { NextRequest, NextResponse } from 'next/server'
 
 // Helper function to handle CORS
 function handleCORS(response) {
-  response.headers.set('Access-Control-Allow-Origin', process.env.CORS_ORIGINS || '*')
+  response.headers.set('Access-Control-Allow-Origin', '*')
   response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
   response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization')
   response.headers.set('Access-Control-Allow-Credentials', 'true')
@@ -29,70 +14,82 @@ export async function OPTIONS() {
   return handleCORS(new NextResponse(null, { status: 200 }))
 }
 
-// Route handler function
+// Main handler function that proxies to external API
 async function handleRoute(request, { params }) {
-  const { path = [] } = params
-  const route = `/${path.join('/')}`
-  const method = request.method
-
   try {
-    const db = await connectToMongo()
+    const { path = [] } = params
+    const pathString = path.join('/')
+    
+    // External API base URL
+    const baseUrl = 'https://pejvak.mehrparsict.com'
+    const targetUrl = `${baseUrl}/api/v1/${pathString}`
+    
+    // Get search params from the request URL
+    const url = new URL(request.url)
+    const searchParams = url.searchParams.toString()
+    const fullUrl = searchParams ? `${targetUrl}?${searchParams}` : targetUrl
 
-    // Root endpoint - GET /api/root (since /api/ is not accessible with catch-all)
-    if (route === '/root' && method === 'GET') {
-      return handleCORS(NextResponse.json({ message: "Hello World" }))
-    }
-    // Root endpoint - GET /api/root (since /api/ is not accessible with catch-all)
-    if (route === '/' && method === 'GET') {
-      return handleCORS(NextResponse.json({ message: "Hello World" }))
+    // Prepare headers for external API
+    const headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
     }
 
-    // Status endpoints - POST /api/status
-    if (route === '/status' && method === 'POST') {
-      const body = await request.json()
-      
-      if (!body.client_name) {
-        return handleCORS(NextResponse.json(
-          { error: "client_name is required" }, 
-          { status: 400 }
-        ))
+    // Get authorization header if present
+    const authHeader = request.headers.get('Authorization')
+    if (authHeader) {
+      headers['Authorization'] = authHeader
+    }
+
+    // Prepare request options
+    const options = {
+      method: request.method,
+      headers,
+    }
+
+    // Add body for POST, PUT, PATCH requests
+    if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
+      try {
+        const body = await request.text()
+        if (body) {
+          options.body = body
+        }
+      } catch (error) {
+        console.error('Error reading request body:', error)
       }
-
-      const statusObj = {
-        id: uuidv4(),
-        client_name: body.client_name,
-        timestamp: new Date()
-      }
-
-      await db.collection('status_checks').insertOne(statusObj)
-      return handleCORS(NextResponse.json(statusObj))
     }
 
-    // Status endpoints - GET /api/status
-    if (route === '/status' && method === 'GET') {
-      const statusChecks = await db.collection('status_checks')
-        .find({})
-        .limit(1000)
-        .toArray()
-
-      // Remove MongoDB's _id field from response
-      const cleanedStatusChecks = statusChecks.map(({ _id, ...rest }) => rest)
-      
-      return handleCORS(NextResponse.json(cleanedStatusChecks))
+    // Make the request to the external API
+    const response = await fetch(fullUrl, options)
+    
+    // Get response data
+    const responseText = await response.text()
+    let responseData
+    
+    try {
+      responseData = JSON.parse(responseText)
+    } catch {
+      responseData = { message: responseText }
     }
 
-    // Route not found
-    return handleCORS(NextResponse.json(
-      { error: `Route ${route} not found` }, 
-      { status: 404 }
-    ))
+    // Return the proxied response
+    const nextResponse = NextResponse.json(responseData, {
+      status: response.status,
+    })
+
+    return handleCORS(nextResponse)
 
   } catch (error) {
-    console.error('API Error:', error)
-    return handleCORS(NextResponse.json(
-      { error: "Internal server error" }, 
+    console.error('API Proxy Error:', error)
+    const errorResponse = NextResponse.json(
+      { 
+        error: 'Proxy Error',
+        message: error.message,
+        path: params?.path?.join('/') || ''
+      },
       { status: 500 }
-    ))
+    )
+    return handleCORS(errorResponse)
   }
 }
 
