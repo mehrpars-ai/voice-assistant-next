@@ -9,10 +9,8 @@ import SummaryCards from './SummaryCards'
 export default function MainDashboard({ onLogout }) {
   const [speakers, setSpeakers] = useState([])
   const [selectedSpeaker, setSelectedSpeaker] = useState(null)
-  const [isRecording, setIsRecording] = useState(false)
   const [transcriptionData, setTranscriptionData] = useState([])
   const [summaryData, setSummaryData] = useState([])
-  const [recordingTime, setRecordingTime] = useState(0)
 
   // Load speakers on component mount
   useEffect(() => {
@@ -23,45 +21,16 @@ export default function MainDashboard({ onLogout }) {
     ])
   }, [])
 
-  // Recording timer
-  useEffect(() => {
-    let interval
-    if (isRecording) {
-      interval = setInterval(() => {
-        setRecordingTime(prev => prev + 1)
-      }, 1000)
-    } else {
-      setRecordingTime(0)
-    }
-    return () => clearInterval(interval)
-  }, [isRecording])
-
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-  }
-
-  const handleStartRecording = () => {
-    if (!selectedSpeaker) {
-      alert('لطفاً ابتدا یک سخنران انتخاب کنید')
-      return
-    }
-    setIsRecording(true)
-    // WebSocket connection logic will be added here
-  }
-
-  const handleStopRecording = () => {
-    setIsRecording(false)
-    // Stop WebSocket connection
-  }
-
   const addSpeaker = (speakerData) => {
     const newSpeaker = {
       id: Date.now().toString(),
       ...speakerData
     }
     setSpeakers(prev => [...prev, newSpeaker])
+  }
+
+  const handleTranscriptionUpdate = (transcription) => {
+    setTranscriptionData(prev => [...prev, transcription])
   }
 
   return (
