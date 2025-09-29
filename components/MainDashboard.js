@@ -48,12 +48,8 @@ export default function MainDashboard({ onLogout }) {
                 speakers={speakers}
                 selectedSpeaker={selectedSpeaker}
                 setSelectedSpeaker={setSelectedSpeaker}
-                isRecording={isRecording}
-                onStartRecording={handleStartRecording}
-                onStopRecording={handleStopRecording}
-                recordingTime={recordingTime}
-                formatTime={formatTime}
                 onAddSpeaker={addSpeaker}
+                onTranscriptionUpdate={handleTranscriptionUpdate}
               />
             </div>
 
@@ -61,7 +57,6 @@ export default function MainDashboard({ onLogout }) {
             <div className="lg:col-span-6 order-3 lg:order-2">
               <LiveTranscription
                 transcriptionData={transcriptionData}
-                isRecording={isRecording}
               />
             </div>
 
