@@ -19,22 +19,98 @@ export default function MicrophoneControls({
   speakers,
   selectedSpeaker,
   setSelectedSpeaker,
-  isRecording,
-  onStartRecording,
-  onStopRecording,
-  recordingTime,
-  formatTime,
-  onAddSpeaker
+  onAddSpeaker,
+  onTranscriptionUpdate
 }) {
   const [showAddSpeaker, setShowAddSpeaker] = useState(false)
   const [showUploadAudio, setShowUploadAudio] = useState(false)
+  const [sessionId] = useState(() => `session_${Date.now()}`)
 
-  const handleMicrophoneClick = () => {
-    if (isRecording) {
-      onStopRecording()
-    } else {
-      onStartRecording()
+  // WebSocket hook
+  const {
+    isConnected: wsConnected,
+    isConnecting: wsConnecting,
+    error: wsError,
+    messages: wsMessages,
+    connect: wsConnect,
+    disconnect: wsDisconnect,
+    sendAudioChunk
+  } = useWebSocket()
+
+  // Audio recording hook
+  const {
+    isRecording,
+    isPaused,
+    error: audioError,
+    audioLevel,
+    duration,
+    startRecording,
+    stopRecording,
+    pauseRecording,
+    resumeRecording
+  } = useAudioRecording((audioData) => {
+    // Send audio data through WebSocket
+    sendAudioChunk(audioData)
+  })
+
+  // Handle WebSocket messages for transcription
+  useEffect(() => {
+    if (wsMessages.length > 0) {
+      const latestMessage = wsMessages[wsMessages.length - 1]
+      if (latestMessage.type === 'transcription' && onTranscriptionUpdate) {
+        onTranscriptionUpdate({
+          id: latestMessage.id,
+          speaker: selectedSpeaker?.name || 'نامشخص',
+          text: latestMessage.text,
+          timestamp: latestMessage.timestamp
+        })
+      }
     }
+  }, [wsMessages, selectedSpeaker, onTranscriptionUpdate])
+
+  const handleMicrophoneClick = async () => {
+    if (!selectedSpeaker) {
+      alert('لطفاً ابتدا یک سخنران انتخاب کنید')
+      return
+    }
+
+    if (isRecording) {
+      // Stop recording and disconnect WebSocket
+      stopRecording()
+      wsDisconnect()
+    } else {
+      // Connect WebSocket first, then start recording
+      wsConnect(sessionId, selectedSpeaker.id)
+      
+      // Wait a bit for WebSocket to connect
+      setTimeout(async () => {
+        const started = await startRecording()
+        if (!started) {
+          wsDisconnect()
+        }
+      }, 1000)
+    }
+  }
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  }
+
+  // Calculate microphone button style based on audio level
+  const getMicrophoneStyle = () => {
+    if (!selectedSpeaker) {
+      return 'bg-pejvak-card border border-pejvak-muted opacity-50 cursor-not-allowed'
+    }
+    
+    if (isRecording) {
+      const intensity = Math.min(audioLevel * 2, 1) // Amplify the effect
+      const glowSize = 20 + (intensity * 20) // 20px to 40px glow
+      return `bg-pejvak-blue border border-pejvak-blue text-white transition-all duration-150 shadow-[0_0_${glowSize}px_rgba(18,166,255,0.6)]`
+    }
+    
+    return 'bg-pejvak-card border border-pejvak-muted hover:border-white microphone-pulse'
   }
 
   return (
