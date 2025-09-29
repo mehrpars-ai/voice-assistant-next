@@ -18,6 +18,18 @@ module.exports = {
     	},
     	extend: {
     		colors: {
+    			// Project specific colors
+    			'pejvak-dark': '#1A1E26',        // Header background
+    			'pejvak-bg': '#2A2E3D',          // Main background
+    			'pejvak-card': '#202532',        // Card background
+    			'pejvak-input': '#2C3345',       // Input background
+    			'pejvak-blue': '#12A6FF',        // Primary blue
+    			'pejvak-blue-light': '#1095E5',  // Button blue
+    			'pejvak-border': '#46516E',      // Border color
+    			'pejvak-muted': '#8F8F8F',       // Muted text
+    			'pejvak-text': '#E0E0E0',        // Secondary text
+    			'pejvak-text-muted': '#D4D4D4',  // Muted description
+    			// Default shadcn colors
     			border: 'hsl(var(--border))',
     			input: 'hsl(var(--input))',
     			ring: 'hsl(var(--ring))',
