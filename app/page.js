@@ -17,6 +17,17 @@ export default function App() {
     const token = Cookies.get('access_token')
     setIsAuthenticated(!!token)
     setIsLoading(false)
+
+    // Register service worker for PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then((registration) => {
+          console.log('SW registered: ', registration)
+        })
+        .catch((registrationError) => {
+          console.log('SW registration failed: ', registrationError)
+        })
+    }
   }, [])
 
   const handleLogin = (token, refreshToken) => {
