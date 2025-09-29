@@ -4,11 +4,11 @@ import { useState, useRef, useEffect } from 'react'
 import { ChevronUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-export default function LiveTranscription({ transcriptionData, isRecording }) {
+export default function LiveTranscription({ transcriptionData }) {
   const [showScrollButton, setShowScrollButton] = useState(false)
   const scrollRef = useRef(null)
 
-  // Sample transcription data for demo
+  // Sample transcription data for demo when no real data is available
   const sampleData = [
     {
       id: '1',
@@ -28,6 +28,7 @@ export default function LiveTranscription({ transcriptionData, isRecording }) {
   ]
 
   const displayData = transcriptionData.length > 0 ? transcriptionData : sampleData
+  const isRecording = transcriptionData.length > 0 // Show recording indicator if we have live data
 
   // Handle scroll to detect if user scrolled up
   const handleScroll = () => {
